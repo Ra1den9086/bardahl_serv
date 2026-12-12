@@ -6,6 +6,8 @@ export type SourceSession = {
   refresh_token: string;
   expires_at?: number;
   expires_in?: number;
+  token_type?: string;
+  user?: unknown;
 };
 
 let cachedSession: SourceSession | null = null;

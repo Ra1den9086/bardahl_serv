@@ -1,5 +1,5 @@
 import { hasValidSession } from "../auth-config";
-import { getSourceSession, SOURCE_KEY, SOURCE_URL, type SourceSession } from "../source-bridge";
+import { getSourceSession, type SourceSession } from "../source-bridge";
 
 const ORIGINAL_URL = "https://bardahl-uka.github.io/index.html";
 
@@ -21,12 +21,15 @@ function bridgeScript(session: SourceSession, siteOrigin: string) {
   }, true);
 
   try {
-    const session = ${JSON.stringify({ access_token: session.access_token, refresh_token: session.refresh_token })};
-    const source = window.supabase.createClient(${JSON.stringify(SOURCE_URL)}, ${JSON.stringify(SOURCE_KEY)}, {
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
-    });
-    const { error } = await source.auth.setSession(session);
-    if (error) throw error;
+    const session = ${JSON.stringify({
+      access_token: session.access_token,
+      refresh_token: session.refresh_token,
+      expires_at: session.expires_at,
+      expires_in: session.expires_in,
+      token_type: session.token_type ?? "bearer",
+      user: session.user,
+    })};
+    localStorage.setItem("sb-tbkzbypuxrgqwpledwuk-auth-token", JSON.stringify(session));
 
     await new Promise((resolve, reject) => {
       const bundle = document.createElement("script");

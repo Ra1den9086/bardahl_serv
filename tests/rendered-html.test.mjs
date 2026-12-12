@@ -34,7 +34,9 @@ test("loads the source bundle as a classic script", async () => {
   assert.match(route, /document\.createElement\("script"\)/);
   assert.match(route, /bundle\.async\s*=\s*false/);
   assert.match(route, /api\/source-bundle/);
+  assert.match(route, /localStorage\.setItem\("sb-tbkzbypuxrgqwpledwuk-auth-token"/);
   assert.doesNotMatch(route, /await import\(/);
+  assert.doesNotMatch(route, /createClient\(/);
 });
 
 test("keeps the copied application and source bundle behind local auth", async () => {
