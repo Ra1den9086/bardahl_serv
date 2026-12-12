@@ -3,7 +3,7 @@ import { getSourceSession, SOURCE_KEY, SOURCE_URL, type SourceSession } from "..
 
 const ORIGINAL_URL = "https://bardahl-uka.github.io/index.html";
 
-function bridgeScript(session: SourceSession) {
+function bridgeScript(session: SourceSession, siteOrigin: string) {
   return `<style id="bardahl-bridge-loading">body{visibility:hidden}</style>
 <script type="module">
   const reveal = () => document.getElementById("bardahl-bridge-loading")?.remove();
@@ -28,7 +28,7 @@ function bridgeScript(session: SourceSession) {
     const { error } = await source.auth.setSession(session);
     if (error) throw error;
 
-    await import("/api/source-bundle");
+    await import(${JSON.stringify(`${siteOrigin}/api/source-bundle`)});
 
     const app = document.getElementById("app");
     if (app && !app.classList.contains("hidden")) reveal();
@@ -71,7 +71,8 @@ export async function GET(request: Request) {
     return new Response("Не удалось подключиться к данным BARDAHL", { status: 502 });
   }
   html = html.replace("<head>", `<head><base href="https://bardahl-uka.github.io/">`);
-  html = html.replace(/<script\s+src=["']js\/bundle\.min\.js["']><\/script>/i, bridgeScript(sourceSession));
+  const siteOrigin = new URL(request.url).origin;
+  html = html.replace(/<script\s+src=["']js\/bundle\.min\.js["']><\/script>/i, bridgeScript(sourceSession, siteOrigin));
 
   return new Response(html, {
     headers: {
