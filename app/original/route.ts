@@ -8,8 +8,8 @@ function bridgeScript(session: SourceSession, siteOrigin: string) {
 <script type="module">
   const reveal = () => document.getElementById("bardahl-bridge-loading")?.remove();
   const localLogout = async () => {
-    await fetch("/api/logout", { method: "POST" }).catch(() => undefined);
-    location.replace("/");
+    await fetch(${JSON.stringify(`${siteOrigin}/api/logout`)}, { method: "POST" }).catch(() => undefined);
+    location.replace(${JSON.stringify(`${siteOrigin}/`)});
   };
 
   document.addEventListener("click", (event) => {
