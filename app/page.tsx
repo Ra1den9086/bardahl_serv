@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type Tab = "stats" | "masters" | "schedule" | "queue" | "oil" | "photos";
 
@@ -46,15 +46,29 @@ const shifts = ["8", "В", "В", "8", "9", "9", "8", "В", "В", "10", "8", "9",
 function Login({ onLogin }: { onLogin: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     setBusy(true);
-    setTimeout(() => {
-      if (data.get("email") === "Leader2027@example.com" && data.get("password") === "1111111111") onLogin();
+    setError("");
+
+    try {
+      const response = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: data.get("username"),
+          password: data.get("password"),
+        }),
+      });
+
+      if (response.ok) onLogin();
       else setError("Неверный логин или пароль");
+    } catch {
+      setError("Не удалось выполнить вход. Попробуйте ещё раз.");
+    } finally {
       setBusy(false);
-    }, 450);
+    }
   }
   return (
     <div className="login-page">
@@ -62,10 +76,10 @@ function Login({ onLogin }: { onLogin: () => void }) {
       <main className="login-main">
         <form className="login-card" onSubmit={submit}>
           <h1>Вход в BARDAHL</h1>
-          <label htmlFor="email">Электронная почта</label>
-          <input id="email" name="email" placeholder="Ваш логин или email" autoComplete="username" />
+          <label htmlFor="username">Логин</label>
+          <input id="username" name="username" placeholder="Введите логин" autoComplete="username" required />
           <label htmlFor="password">Пароль</label>
-          <input id="password" name="password" type="password" placeholder="Пароль" autoComplete="current-password" />
+          <input id="password" name="password" type="password" placeholder="Пароль" autoComplete="current-password" required />
           <button className="primary login-submit" disabled={busy}>{busy ? "Проверяем…" : "Войти"}</button>
           {error ? <p className="login-error">{error}</p> : <p className="login-note">Войдите под личной учётной записью.</p>}
         </form>
@@ -155,10 +169,23 @@ function Photos() {
 function Dashboard({ onLogout }: { onLogout: () => void }) {
   const [tab, setTab] = useState<Tab>("stats");
   const content = useMemo(() => ({ stats: <Stats />, masters: <Masters />, schedule: <Schedule />, queue: <Queue />, oil: <Oil />, photos: <Photos /> })[tab], [tab]);
-  return <div className="dashboard"><Header onLogout={onLogout} /><main><nav className="main-nav" aria-label="Разделы">{nav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => setTab(item.id)}><span>{item.icon}</span>{item.label}{item.badge && <b>{item.badge}</b>}</button>)}</nav>{content}</main><Footer /></div>;
+  async function logout() {
+    await fetch("/api/logout", { method: "POST" }).catch(() => undefined);
+    onLogout();
+  }
+  return <div className="dashboard"><Header onLogout={logout} /><main><nav className="main-nav" aria-label="Разделы">{nav.map(item => <button key={item.id} className={tab === item.id ? "active" : ""} onClick={() => setTab(item.id)}><span>{item.icon}</span>{item.label}{item.badge && <b>{item.badge}</b>}</button>)}</nav>{content}</main><Footer /></div>;
 }
 
 export default function Home() {
-  const [loggedIn, setLoggedIn] = useState(false);
+  const [loggedIn, setLoggedIn] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    fetch("/api/session", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((session) => setLoggedIn(Boolean(session.authenticated)))
+      .catch(() => setLoggedIn(false));
+  }, []);
+
+  if (loggedIn === null) return <div className="auth-loading">BARDAHL</div>;
   return loggedIn ? <Dashboard onLogout={() => setLoggedIn(false)} /> : <Login onLogin={() => setLoggedIn(true)} />;
 }
