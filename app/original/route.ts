@@ -1,10 +1,9 @@
 import { hasValidSession } from "../auth-config";
+import { getSourceSession, SOURCE_KEY, SOURCE_URL, type SourceSession } from "../source-bridge";
 
 const ORIGINAL_URL = "https://bardahl-uka.github.io/index.html";
-const SOURCE_URL = "https://tbkzbypuxrgqwpledwuk.supabase.co";
-const SOURCE_KEY = "sb_publishable_L0SBuwAZcRRah4vFoeEzbg_PryMDaJ0";
 
-function bridgeScript() {
+function bridgeScript(session: SourceSession) {
   return `<style id="bardahl-bridge-loading">body{visibility:hidden}</style>
 <script type="module">
   const reveal = () => document.getElementById("bardahl-bridge-loading")?.remove();
@@ -22,14 +21,7 @@ function bridgeScript() {
   }, true);
 
   try {
-    const response = await fetch("/api/source-session", { cache: "no-store" });
-    if (response.status === 401) {
-      location.replace("/");
-      throw new Error("Local session expired");
-    }
-    if (!response.ok) throw new Error("Не удалось подключиться к данным BARDAHL");
-
-    const session = await response.json();
+    const session = ${JSON.stringify({ access_token: session.access_token, refresh_token: session.refresh_token })};
     const source = window.supabase.createClient(${JSON.stringify(SOURCE_URL)}, ${JSON.stringify(SOURCE_KEY)}, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
     });
@@ -72,8 +64,14 @@ export async function GET(request: Request) {
   }
 
   let html = await response.text();
+  let sourceSession: SourceSession;
+  try {
+    sourceSession = await getSourceSession();
+  } catch {
+    return new Response("Не удалось подключиться к данным BARDAHL", { status: 502 });
+  }
   html = html.replace("<head>", `<head><base href="https://bardahl-uka.github.io/">`);
-  html = html.replace(/<script\s+src=["']js\/bundle\.min\.js["']><\/script>/i, bridgeScript());
+  html = html.replace(/<script\s+src=["']js\/bundle\.min\.js["']><\/script>/i, bridgeScript(sourceSession));
 
   return new Response(html, {
     headers: {
