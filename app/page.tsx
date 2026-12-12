@@ -1,13 +1,14 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Image from "next/image";
 
 function Header() {
   return (
     <header className="site-header login-header">
       <button className="theme-button" aria-label="Оформление" type="button">◉</button>
       <div className="brand-block">
-        <img src="/wordmark.svg" alt="BARDAHL" />
+        <Image src="/wordmark.svg" alt="BARDAHL" width={760} height={120} priority />
         <div>QUEUE · WORK TRACKING · OIL · STATISTICS</div>
       </div>
       <span />

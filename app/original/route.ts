@@ -28,7 +28,14 @@ function bridgeScript(session: SourceSession, siteOrigin: string) {
     const { error } = await source.auth.setSession(session);
     if (error) throw error;
 
-    await import(${JSON.stringify(`${siteOrigin}/api/source-bundle`)});
+    await new Promise((resolve, reject) => {
+      const bundle = document.createElement("script");
+      bundle.src = ${JSON.stringify(`${siteOrigin}/api/source-bundle`)};
+      bundle.async = false;
+      bundle.onload = resolve;
+      bundle.onerror = () => reject(new Error("Не удалось загрузить интерфейс BARDAHL"));
+      document.head.appendChild(bundle);
+    });
 
     const app = document.getElementById("app");
     if (app && !app.classList.contains("hidden")) reveal();
