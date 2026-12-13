@@ -1,8 +1,0 @@
-node_modules/
-.next/
-.pnpm-store/
-.wrangler/
-dist/
-work/
-next-env.d.ts
-.dev-*.log
